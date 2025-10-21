@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarla Değerleme Uygulaması</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Draw CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #sidebar {
+            width: 350px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        #map {
+            flex: 1;
+            height: 100vh;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: white;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff3838;
+        }
+
+        .result-box {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            padding-top: 15px;
+            font-weight: bold;
+            font-size: 18px;
+            color: #667eea;
+        }
+
+        .result-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .result-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid white;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .drawing-tools {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        .tool-btn {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: white;
+        }
+
+        .tool-btn.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .success-badge {
+            background: #2ecc71;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            #container {
+                flex-direction: column;
+            }
+
+            #sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 40vh;
+            }
+
+            #map {
+                height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="sidebar">
+            <h1>🗺️ Tarla Değerleme</h1>
+            <p class="subtitle">OpenStreetMap ile tarla alanını hesaplayın</p>
+            <span class="success-badge">✓ API Key gerektirmez</span>
+
+            <div class="section">
+                <div class="section-title">Çizim Araçları</div>
+                <div class="drawing-tools">
+                    <button class="tool-btn" id="rectangleBtn" onclick="setDrawingMode('rectangle')">
+                        📐 Kare/Dikdörtgen Çiz
+                    </button>
+                    <button class="tool-btn" id="polygonBtn" onclick="setDrawingMode('polygon')">
+                        🔷 Serbest Poligon Çiz
+                    </button>
+                    <button class="btn-danger" onclick="clearShapes()">
+                        🗑️ Şekilleri Temizle
+                    </button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Fiyat Bilgisi</div>
+                <div class="input-group">
+                    <label for="pricePerM2">Metrekare Fiyatı (₺)</label>
+                    <input type="number" id="pricePerM2" placeholder="Örn: 1000" min="0" step="0.01">
+                </div>
+                <button class="btn-primary" onclick="calculateValue()">💰 Hesapla</button>
+            </div>
+
+            <div id="results" class="hidden">
+                <div class="result-box">
+                    <div class="result-item">
+                        <span class="result-label">Alan:</span>
+                        <span class="result-value" id="areaResult">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">M² Fiyatı:</span>
+                        <span class="result-value" id="priceResult">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Toplam Değer:</span>
+                        <span class="result-value" id="totalResult">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <strong>📌 Nasıl Kullanılır?</strong><br>
+                1. Yukarıdaki çizim araçlarından birini seçin<br>
+                2. Harita üzerinde tarlanızın sınırlarını çizin<br>
+                3. M² fiyatını girin<br>
+                4. Hesapla butonuna tıklayın
+            </div>
+
+            <div class="info-box" style="margin-top: 10px; font-size: 11px; opacity: 0.8;">
+                <strong>✓ Tamamen Ücretsiz</strong><br>
+                OpenStreetMap kullanıldığı için hiçbir API key veya ödeme gerektirmez. Hemen kullanmaya başlayabilirsiniz!
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Draw JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    
+    <!-- Turf.js for area calculation -->
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+    <script>
+        let map;
+        let drawnItems;
+        let currentLayer = null;
+
+        // Haritayı başlat
+        function initMap() {
+            // Türkiye merkez koordinatları
+            map = L.map('map').setView([39.9334, 32.8597], 6);
+
+            // Uydu görüntüsü katmanı (Esri World Imagery)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Harita etiketleri katmanı (isteğe bağlı)
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Çizim katmanı
+            drawnItems = new L.FeatureGroup();
+            map.addLayer(drawnItems);
+
+            // Çizim kontrolü
+            const drawControl = new L.Control.Draw({
+                position: 'topright',
+                draw: {
+                    polyline: false,
+                    circle: false,
+                    circlemarker: false,
+                    marker: false,
+                    polygon: false,
+                    rectangle: false
+                },
+                edit: {
+                    featureGroup: drawnItems,
+                    remove: true
+                }
+            });
+            map.addControl(drawControl);
+
+            // Şekil çizildiğinde
+            map.on(L.Draw.Event.CREATED, function (event) {
+                const layer = event.layer;
+                
+                // Önceki şekli kaldır
+                if (currentLayer) {
+                    drawnItems.removeLayer(currentLayer);
+                }
+                
+                drawnItems.addLayer(layer);
+                currentLayer = layer;
+                
+                // Çizim modunu kapat
+                document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            });
+
+            // Şekil silindiğinde
+            map.on(L.Draw.Event.DELETED, function (event) {
+                currentLayer = null;
+                document.getElementById('results').classList.add('hidden');
+            });
+        }
+
+        // Çizim modunu ayarla
+        function setDrawingMode(mode) {
+            // Tüm butonlardan active sınıfını kaldır
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+
+            if (mode === 'rectangle') {
+                const rectangleDrawer = new L.Draw.Rectangle(map, {
+                    shapeOptions: {
+                        color: '#FF0000',
+                        fillColor: '#FF6B6B',
+                        fillOpacity: 0.3,
+                        weight: 2
+                    }
+                });
+                rectangleDrawer.enable();
+                document.getElementById('rectangleBtn').classList.add('active');
+            } else if (mode === 'polygon') {
+                const polygonDrawer = new L.Draw.Polygon(map, {
+                    shapeOptions: {
+                        color: '#00B4D8',
+                        fillColor: '#4ECDC4',
+                        fillOpacity: 0.3,
+                        weight: 2
+                    }
+                });
+                polygonDrawer.enable();
+                document.getElementById('polygonBtn').classList.add('active');
+            }
+        }
+
+        // Şekilleri temizle
+        function clearShapes() {
+            drawnItems.clearLayers();
+            currentLayer = null;
+            document.getElementById('results').classList.add('hidden');
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        // Alan hesapla ve değeri çıkar
+        function calculateValue() {
+            if (!currentLayer) {
+                alert('Lütfen önce harita üzerinde bir şekil çizin!');
+                return;
+            }
+
+            const pricePerM2 = parseFloat(document.getElementById('pricePerM2').value);
+
+            if (!pricePerM2 || pricePerM2 <= 0) {
+                alert('Lütfen geçerli bir m² fiyatı girin!');
+                return;
+            }
+
+            // GeoJSON formatına çevir
+            const geoJson = currentLayer.toGeoJSON();
+            
+            // Turf.js ile alan hesapla (m²)
+            const area = turf.area(geoJson);
+
+            // Toplam değer hesapla
+            const totalValue = area * pricePerM2;
+
+            // Sonuçları göster
+            document.getElementById('areaResult').textContent = formatNumber(area.toFixed(2)) + ' m²';
+            document.getElementById('priceResult').textContent = formatCurrency(pricePerM2);
+            document.getElementById('totalResult').textContent = formatCurrency(totalValue);
+            document.getElementById('results').classList.remove('hidden');
+        }
+
+        // Sayı formatlama (binlik ayraç)
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        // Para formatı
+        function formatCurrency(amount) {
+            return '₺ ' + formatNumber(amount.toFixed(2));
+        }
+
+        // Enter tuşu ile hesaplama
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            
+            document.getElementById('pricePerM2').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateValue();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
